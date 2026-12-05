@@ -1,83 +1,81 @@
-Solar Tracker v1.6.2 (Arduino)
-Firmware for an automated dual-axis solar tracker with real-time power telemetry, TFT graphical interface, RTC-based seasonal night mode, and built-in motor protection.
+# Solar Tracker v1.2
+
+Dual-axis solar tracker firmware for Arduino featuring real-time power/energy telemetry, an ST7789 TFT graphical interface, RTC-based seasonal night scheduling, and EEPROM sensor calibration[cite: 1].
+
+## Features
+
+- **Dual-Axis Sun Tracking:** Uses 4 photoresistors (Upper-Right, Upper-Left, Lower-Left, Lower-Right) with differential driving via an L298N H-bridge motor driver[cite: 1].
+- **Sensor Calibration:** Automatic zero-level offset calibration across all 4 photoresistors saved persistently to EEPROM[cite: 1].
+- **Power & Energy Monitoring:** Integrates an INA219 current/voltage sensor to measure bus/load voltage (V), current (mA), instantaneous power (mW), daily energy yield (Wh), and total cumulative energy (Wh)[cite: 1].
+- **TFT Display & Live Graph:** Renders real-time telemetry, system status, date/time, temperature, and a scrolling 160x120 power history graph on a 240x240 ST7789 SPI display[cite: 1].
+- **Seasonal Night Mode:** Uses a DS3231 RTC module to automatically pause tracking during nighttime hours, with customizable monthly sunrise/sunset schedules and automatic daily Wh counter resets at midnight[cite: 1].
+- **Safety Protections:** Includes low-light sleep mode (`DARK`) and a consecutive pulse limit (`LOCK`) that triggers a 60-second motor cooldown if alignment is not achieved within 150 steps[cite: 1].
+
 ---
-Key Features
-Differential Dual-Axis Kinematics: Uses a 4-quadrant photoresistor array (`UR`, `UL`, `DR`, `DL`) and differential motor mixing (`lr_speed ± ud_speed`) to align the solar panel.
-Pulse-Width Step Tracking: Moves in controlled bursts (`120 ms` pulse / `400 ms` pause by default) with configurable deadband and PWM limits to prevent hunting and mechanical overshoot.
-EEPROM Sensor Calibration: One-button or serial zero-level calibration that equalizes sensor offsets and saves them permanently to EEPROM.
-Real-Time Power Telemetry (INA219): Measures bus voltage ($V$), current ($mA$), instantaneous power ($mW$), daily energy ($Wh$), and cumulative energy ($Wh$).
-TFT Display & Live Power Graph (ST7789): 240×240 IPS display showing system status, RTC time/temperature, telemetry readouts, motor PWM values, and a rolling power generation history graph.
-Seasonal Night Mode (DS3231 RTC): Automatically pauses tracking during nighttime hours with a customizable month-by-month schedule, plus automatic daily energy counter resets at midnight.
-Safety Lockout Protection: Stops movement in low-light conditions (`DARK`) and triggers a 60-second cooldown (`LOCK`) if the tracker executes 150 consecutive pulses without reaching alignment.
+
+## Hardware & Pinout
+
+| Component | Pin / Interface | Arduino Pin | Notes |
+| :--- | :--- | :--- | :--- |
+| **Left Motor (L298N)** | IN1 / IN2 / ENA (PWM) | `D2` / `D4` / `D3` | Differential left drive[cite: 1] |
+| **Right Motor (L298N)** | IN1 / IN2 / ENB (PWM) | `D5` / `D7` / `D6` | Differential right drive[cite: 1] |
+| **Photoresistor UR** | Analog Input | `A0` | Upper-Right sensor[cite: 1] |
+| **Photoresistor DR** | Analog Input | `A1` | Lower-Right sensor[cite: 1] |
+| **Photoresistor UL** | Analog Input | `A2` | Upper-Left sensor[cite: 1] |
+| **Photoresistor DL** | Analog Input | `A3` | Lower-Left sensor[cite: 1] |
+| **ST7789 TFT Display** | DC / RST | `D9` / `D10` | 240x240 resolution (Hardware SPI: SDA/MOSI `D11`, SCL/SCK `D13`)[cite: 1] |
+| **CAL Button** | Digital Input (`INPUT_PULLUP`) | `D12` | Active LOW (connect to GND)[cite: 1] |
+| **MODE Button** | Digital Input (`INPUT_PULLUP`) | `D8` | Active LOW (connect to GND)[cite: 1] |
+| **INA219 Wattmeter** | I2C (`SDA` / `SCL`) | `A4` / `A5` | Default I2C address `0x40`[cite: 1] |
+| **DS3231 RTC** | I2C (`SDA` / `SCL`) | `A4` / `A5` | I2C address `0x68` (also provides ambient temperature)[cite: 1] |
+
 ---
-Hardware & Pinout
-Microcontroller & Modules
-MCU: Arduino (ATmega328P / Nano / Uno compatible)
-Motor Driver: L298N Dual H-Bridge
-Display: 1.3" or 1.54" ST7789 TFT (240×240, SPI)
-Power Sensor: INA219 High-Side DC Current/Voltage Sensor (I2C)
-RTC: DS3231 Real-Time Clock with temperature sensor (I2C, address `0x68`)
-Light Sensors: 4× Photoresistors (LDRs) in voltage divider configuration
-Pin Connections
-Component	Pin / Signal	Arduino Pin	Notes
-Left Motor (L298N)	`IN1`	`D2`	Direction control
-	`IN2`	`D4`	Direction control
-	`ENA` (PWM)	`D3`	Speed control
-Right Motor (L298N)	`IN1`	`D5`	Direction control
-	`IN2`	`D7`	Direction control
-	`ENB` (PWM)	`D6`	Speed control
-Photoresistors	Upper Right (`UR`)	`A0`	Analog input
-	Lower Right (`DR`)	`A1`	Analog input
-	Upper Left (`UL`)	`A2`	Analog input
-	Lower Left (`DL`)	`A3`	Analog input
-Display (ST7789)	`DC`	`D9`	Data/Command
-	`RST`	`D10`	Reset
-	`SCK` / `MOSI`	`D13` / `D11`	Hardware SPI
-I2C Bus	`SDA` / `SCL`	`A4` / `A5`	Shared by INA219 & DS3231
-Control Buttons	`MODE`	`D8`	Active LOW (`INPUT_PULLUP`)
-	`CAL`	`D12`	Active LOW (`INPUT_PULLUP`)
----
-Required Libraries
+
+## Required Libraries
+
 Install the following libraries via the Arduino Library Manager or GitHub before compiling:
-`Wire` (Built-in)
-`SPI` (Built-in)
-`EEPROM` (Built-in)
-Adafruit INA219 (`Adafruit_INA219.h`)
-Adafruit GFX Library (`Adafruit_GFX.h`)
-Arduino_ST7789_Fast (`Arduino_ST7789_Fast.h`)
+- `Wire` (Built-in)[cite: 1]
+- `SPI` (Built-in)[cite: 1]
+- `EEPROM` (Built-in)[cite: 1]
+- **Adafruit INA219** (`Adafruit_INA219.h`)[cite: 1]
+- **Adafruit GFX Library** (`Adafruit_GFX.h`)[cite: 1]
+- **Arduino_ST7789_Fast** (`Arduino_ST7789_Fast.h`)[cite: 1]
+
 ---
-Controls & Interface
-Physical Buttons
-Buttons connect between the respective digital pin and `GND`. A long press is defined as holding the button for 2 seconds (`2000 ms`).
-Button	Short Press	Long Press (≥ 2s)
-CAL (`D12`)	—	Calibrates photoresistor zero-levels and saves offsets to EEPROM (`CAL OK`).
-MODE (`D8`)	Toggles Night Mode ON/OFF (`NIGHT ON` / `NIGHT OFF`).	Resets both daily and total energy ($Wh$) counters (`WH RESET`).
-Serial Monitor Commands (`115200 baud`)
-You can control and configure the tracker via the Serial Monitor:
-`c` or `C` — Run sensor calibration and save offsets to EEPROM.
-`r` or `R` — Reset total and daily energy ($Wh$) counters.
-`n` or `N` — Toggle Night Mode enable/disable.
-`s` or `S` — Sync DS3231 RTC time to the sketch's compile date and time.
-`TYYMMDDhhmmss` — Manually set the RTC date and time (e.g., `T261205143000` for Dec 5, 2026, 14:30:00).
+
+## Controls & Interface
+
+### Physical Buttons
+- **`CAL` (`D12`):**
+  - **Long press (2s):** Stops motors, samples ambient light on all 4 sensors, computes balancing offsets, and saves calibration data to EEPROM (`CAL OK`)[cite: 1].
+- **`MODE` (`D8`):**
+  - **Short press:** Toggles Night Mode schedule on/off (`NIGHT ON` / `NIGHT OFF`)[cite: 1].
+  - **Long press (2s):** Resets both daily and total energy (Wh) counters (`WH RESET`)[cite: 1].
+
+### Serial Commands (`115200 baud`)
+Open the Serial Monitor at **115200 baud** to view live telemetry or send commands:
+- `c` / `C` — Run sensor calibration and save to EEPROM[cite: 1].
+- `r` / `R` — Reset daily and total energy (Wh) counters[cite: 1].
+- `n` / `N` — Toggle Night Mode on/off[cite: 1].
+- `s` / `S` — Set DS3231 RTC time to the sketch compile date/time[cite: 1].
+- `TYYMMDDhhmmss` — Manually set RTC time (e.g., `T261205143000` for Dec 5, 2026, 14:30:00)[cite: 1].
+
+### Tracker States (Top-Right Display Indicator)
+- **`ALIGN` (Cyan):** Sun is centered within the configured deadband (`±25`)[cite: 1].
+- **`TRACK` (Green):** Actively pulsing motors toward the light source[cite: 1].
+- **`DARK` (Light Blue):** Total light sum is below `min_total_light` (`200`); motors paused[cite: 1].
+- **`LOCK` (Red):** Reached `max_pulses` (`150`) without achieving alignment; motors locked out for 60 seconds[cite: 1].
+- **`NIGHT` (Magenta):** Tracking paused according to the RTC monthly night schedule[cite: 1].
+
 ---
-Tracker States
-The top-right corner of the TFT screen displays the current operational state:
-`ALIGN` (Cyan): The sun is centered within the configured `deadband`. Motors are stopped.
-`TRACK` (Green): Actively pulsing motors to align the panel with the light source.
-`DARK` (Light Blue): Total light across all 4 sensors is below `min_total_light` (`200`). Tracking is paused.
-`LOCK` (Red): Safety lockout triggered after reaching `max_pulses` (`150`) without achieving alignment. Pauses for `60 seconds` before retrying.
-`NIGHT` (Magenta): Night mode is active based on the DS3231 RTC schedule.
----
-Configuration (`s_cfg`)
-Key operational parameters can be tuned directly in the `s_cfg` struct at the top of the sketch:
-Tracking & Motors:
-`deadband = 25`: Minimum light difference required to trigger movement.
-`speed_gain = 0.8f`: Proportional gain applied to the sensor error.
-`min_pwm = 150` / `max_pwm = 230`: Minimum PWM threshold to overcome motor stall torque and maximum speed cap.
-`move_pulse_ms = 120` / `pause_ms = 400`: Duration of motor drive pulses and measurement pauses.
-Safety Limits:
-`min_total_light = 200`: Minimum combined ADC reading required for daytime operation.
-`max_pulses = 150`: Maximum consecutive movement pulses before entering lockout.
-`lockout_ms = 60000UL`: Lockout recovery duration in milliseconds.
-Seasonal Night Schedule:
-`night_month_start[12]` & `night_month_end[12]`: Arrays defining sunset/sunrise sleep hours for each month (January to December). Set an entry to `255` to fall back to `night_start_h` (`21`) and `night_end_h` (`6`).
+
+## Configuration Parameters (`s_cfg`)
+
+Key tuning parameters can be adjusted in the `s_cfg` struct at the top of `solar_test4.ino`:
+- `deadband = 25` — Minimum light difference threshold before triggering motor movement[cite: 1].
+- `speed_gain = 0.8f` — Proportional gain applied to sensor error[cite: 1].
+- `min_pwm = 150` / `max_pwm = 230` — Motor PWM duty cycle limits (`0–255`)[cite: 1].
+- `move_pulse_ms = 120` / `pause_ms = 400` — Duration of each motor step pulse and pause between sensor readings[cite: 1].
+- `min_total_light = 200` — Minimum combined ADC reading across all 4 sensors required for tracking[cite: 1].
+- `max_pulses = 150` / `lockout_ms = 60000` — Consecutive step limit and lockout cooldown duration[cite: 1].
+- `night_month_start[12]` / `night_month_end[12]` — Hour-of-day arrays (Jan–Dec) defining nighttime sleep windows[cite: 1].
